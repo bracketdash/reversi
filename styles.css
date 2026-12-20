@@ -1,0 +1,114 @@
+/* Reversi Helper: only what's particular to this app.
+   The frame, controls, pieces and the turn line come from Playset (playset.css). */
+
+/* ---------- board ---------- */
+
+/* Green felt with darker lines between the squares, as on a real board. */
+.board {
+  --felt: var(--ps-piece-green);
+  --square: 40px;
+  --ps-ring-gap: var(--felt);
+  background: color-mix(in srgb, var(--felt) 60%, #000);
+  border: 4px solid color-mix(in srgb, var(--felt) 60%, #000);
+  border-radius: var(--ps-radius);
+  box-shadow: var(--ps-shadow-sm);
+  display: grid;
+  gap: 1px;
+  grid-template-columns: repeat(8, var(--square));
+  margin: 0 auto;
+  touch-action: manipulation;
+  user-select: none;
+  -webkit-user-select: none;
+  width: fit-content;
+}
+
+.square {
+  align-items: center;
+  background: var(--felt);
+  display: flex;
+  height: var(--square);
+  justify-content: center;
+  width: var(--square);
+}
+
+.square:disabled {
+  cursor: default;
+  opacity: 1;
+}
+
+.square > .ps-dot {
+  --ps-dot-size: calc(var(--square) - 8px);
+  transition: background-color var(--ps-ease), box-shadow var(--ps-ease), width var(--ps-ease), height var(--ps-ease);
+}
+
+.square > .ps-dot.empty {
+  background: transparent;
+  box-shadow: none;
+}
+
+/* The other squares the player can play: a small dot. */
+.square > .ps-dot.legal {
+  --ps-dot-size: 10px;
+}
+
+.square:not(:disabled):hover > .ps-dot.legal {
+  --ps-dot-size: calc(var(--square) - 8px);
+}
+
+.board.editing {
+  outline: 2px dashed var(--ps-accent);
+  outline-offset: 3px;
+}
+
+/* ---------- the count, and passing ---------- */
+
+.tally {
+  align-items: center;
+  display: flex;
+  font-size: var(--ps-text-lg);
+  font-variant-numeric: tabular-nums;
+  font-weight: 500;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin: var(--ps-space-3) 0 0;
+}
+
+.tally > .ps-dot {
+  --ps-dot-size: 16px;
+  margin-left: var(--ps-space-3);
+}
+
+.tally > .ps-dot:first-child {
+  margin-left: 0;
+}
+
+.pass-row {
+  display: flex;
+  justify-content: center;
+}
+
+.pass-row > button {
+  margin-top: var(--ps-space-3);
+}
+
+/* ---------- help ---------- */
+
+.hint {
+  margin: var(--ps-space-3) 6px 0;
+  min-height: 4.2em;
+  text-align: center;
+}
+
+/* ---------- tools ---------- */
+
+.tools {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--ps-space-2);
+  justify-content: center;
+  margin-top: var(--ps-space-4);
+}
+
+@media (min-width: 960px) {
+  .ps-pane > .tools { margin-top: 0; }
+}
