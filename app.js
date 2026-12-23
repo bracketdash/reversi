@@ -8,6 +8,7 @@ const statusEl = document.getElementById("status");
 const tallyEl = document.getElementById("tally");
 const hintEl = document.getElementById("hint");
 const passEl = document.getElementById("pass");
+const undoEl = document.getElementById("undo");
 const turnEl = document.getElementById("switch-turn");
 const editEl = document.getElementById("edit");
 const clearEl = document.getElementById("clear");
@@ -50,6 +51,8 @@ function render(minnie) {
   const best = !minnie.editing && !over && scores ? scores[0] : null;
   const legal = minnie.editing || over || aiTurn ? new Set() : new Set(R.squaresFor(state.b, s));
 
+  const last = minnie.editing ? null : R.lastMove(minnie.history);
+
   squares.forEach((el, i) => {
     const disc = state.b[i];
     const dot = el.firstChild;
@@ -60,11 +63,13 @@ function render(minnie) {
     else if (legal.has(i)) cls += " ps-dot--ghost " + COLOR_CLASS[s] + " legal";
     else cls += " empty";
     dot.className = cls;
+    el.classList.toggle("last", i === last);
     el.disabled = !minnie.editing && !legal.has(i);
     let label = R.squareName(i) + ": " + (disc === "." ? "empty" : R.NAMES[disc]);
     if (minnie.editing) label += ", tap to change";
     else if (suggested) label += ", best move";
     else if (legal.has(i)) label += ", can play";
+    else if (i === last) label += ", last move";
     el.setAttribute("aria-label", label);
   });
 
@@ -82,6 +87,7 @@ function render(minnie) {
   else statusEl.innerHTML = `<span class="ps-dot ${COLOR_CLASS[s]}"></span>${R.NAMES[s]} to move`;
 
   hintEl.textContent = hintText(minnie, state, player, over, mustPass, best, !minnie.shouldShowBestMove(), aiTurn);
+  undoEl.disabled = !minnie.canUndo();
   turnEl.textContent = R.NAMES[R.symbolOf(R.other(player))] + "'s turn instead";
   editEl.textContent = minnie.editing ? "Done" : "Edit board";
   editEl.disabled = aiTurn;
@@ -166,6 +172,7 @@ new MinnieMax({
       if (square) tapSquare(minnie, Number(square.dataset.i));
     });
     passEl.addEventListener("click", () => play(minnie, R.PASS));
+    undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => minnie.switchTurn());
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
     clearEl.addEventListener("click", () => {

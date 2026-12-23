@@ -184,10 +184,22 @@
   /** "d3" for square 19: columns a to h, rows 1 to 8 from the top, as Reversi games are written down. */
   const squareName = (i) => "abcdefgh"[i % N] + (Math.floor(i / N) + 1);
 
+  /**
+   * The move that led to the last step of a game, to mark it on the board. null when there isn't one
+   * to show: a new game, or a board that was edited.
+   */
+  function lastMove(history) {
+    const [before, now] = history.length > 1 ? history.slice(-2) : [];
+    if (!before) return null;
+    const state = normalize(before.state);
+    const move = getMoves(state, before.player).find((m) => getNextState(state, before.player, m).state.b === now.state.b);
+    return move === undefined ? null : move;
+  }
+
   const api = {
     N, SIZE, PASS, WIN, NAMES, WEIGHTS, START, initialState, isOver, flips, canPlay, squaresFor, hasMove,
     count, resultOf, getMoves, isLegal, place, getNextState, stateFor, isBoard, normalize, position,
-    mobility, getStateScore, outcome, squareName, symbolOf, other, otherSymbol,
+    mobility, getStateScore, outcome, squareName, symbolOf, other, otherSymbol, lastMove,
   };
   if (typeof module === "object" && module.exports) module.exports = api;
   else root.Reversi = api;

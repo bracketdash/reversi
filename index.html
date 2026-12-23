@@ -46,7 +46,10 @@
       </header>
       <div class="ps-container ps-panes">
         <div class="ps-pane">
-          <p class="ps-turn" id="status" aria-live="polite"></p>
+          <div class="turn-line">
+            <p class="ps-turn" id="status" aria-live="polite"></p>
+            <button type="button" class="ps-btn--icon" id="undo" aria-label="Undo move" title="Undo move"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5L4 9l4 4" /><path d="M4 9h10a5.5 5.5 0 0 1 0 11h-3" /></svg></button>
+          </div>
           <div class="board" id="board" role="group" aria-label="Board"></div>
           <p class="tally" id="tally"></p>
           <p class="ps-hint ps-hint--board" id="hint"></p>
