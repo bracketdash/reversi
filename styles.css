@@ -38,7 +38,7 @@
 
 .square > .ps-dot {
   --ps-dot-size: calc(var(--square) - 8px);
-  transition: background-color var(--ps-ease), box-shadow var(--ps-ease), width var(--ps-ease), height var(--ps-ease);
+  /* No fades here: a piece that moves would still be changing color on its way. */
 }
 
 .square > .ps-dot.empty {
@@ -53,6 +53,7 @@
 
 .square:not(:disabled):hover > .ps-dot.legal {
   --ps-dot-size: calc(var(--square) - 8px);
+  transition: width var(--ps-ease), height var(--ps-ease);
 }
 
 .board.editing {

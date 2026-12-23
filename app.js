@@ -152,7 +152,7 @@ function animate(minnie) {
     a.playbackRate = rate();
     moving.push(a);
   };
-  run(at, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: LAND, easing: "ease-in" });
+  run(at, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none" }], { duration: LAND, easing: "ease-in" });
   for (const i of R.flips(b, at, mine)) {
     const away = Math.max(Math.abs(Math.floor(i / R.N) - Math.floor(at / R.N)), Math.abs((i % R.N) - (at % R.N)));
     const side = (scale, s, offset) => ({ transform: `scaleX(${scale})`, backgroundColor: DISC[s], offset });
