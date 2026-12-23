@@ -1,7 +1,7 @@
 # Reversi Helper
 
 1. Go here: https://bracketdash.github.io/reversi/
-2. Play the game as normal: tap a square to put a disc down there. Small dots mark the squares you can play, the ones that close in a line of the other color. Black goes first. The line above the board says whose turn it is, and who won; the count of each color shows under the board. The last disc played has a small mark.
+2. Play the game as normal: tap a square to put a disc down there. Small dots mark the squares you can play, the ones that close in a line of the other color. Black goes first. The line above the board says whose turn it is, and who won; the count of each color shows under the board. The last disc played has a small mark, and the discs it closes in turn over one after another, nearest first. The arrow at the top right switches between normal and fast animations. (If your device is set to reduce motion, they just change.)
 3. See the best next move: a faint, ringed disc shows where, with a forced win (and how soon) when MinnieMax can see one.
 4. When a player has nowhere to play, a Pass button appears; tap it and the other player moves again. The game ends when neither can move, and most discs wins.
 5. To match a game already in progress, tap Edit board, then tap squares to change them: empty, black, white. Tap Done when the board matches yours. Switch whose turn it is at any time and undo moves (on a phone, with the arrow beside whose turn it is).

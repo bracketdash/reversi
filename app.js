@@ -116,6 +116,51 @@ function hintText(minnie, state, player, over, mustPass, best, playing, aiTurn) 
   return `Best move, looking ${best.depth === 1 ? "1 move" : `${best.depth} moves`} ahead: the ringed square. The small dots show where else ${me.toLowerCase()} can play.`;
 }
 
+/* ---------- showing a move happen ---------- */
+
+/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
+const rate = () => window.AnimationSpeed?.rate() ?? 1;
+const DISC = { b: "var(--ps-piece-dark)", w: "var(--ps-piece-light)" };
+let seen = null; // the last step drawn, so only a new move is animated
+let moving = []; // the animations running now
+
+/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
+function stopMoving() {
+  moving.forEach((a) => a.cancel());
+  moving = [];
+}
+
+/**
+ * Show the last move happening: the disc goes down, then the ones it closes in turn over, nearest
+ * first. The board underneath is already up to date. Only for a new move, not for Undo, editing or a reload.
+ */
+function animate(minnie) {
+  const { history } = minnie;
+  const now = history[history.length - 1], before = history[history.length - 2];
+  minnie.minMoveTime = 1000 / rate(); // MinnieMax's next move waits for this one to play out
+  if (now === seen) return; // only a setting changed
+  const isNew = !!before && before === seen;
+  seen = now;
+  stopMoving();
+  if (!isNew || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const at = R.lastMove(history);
+  if (at === null || at === R.PASS) return; // the board was edited, or there was nothing to play
+  const { b } = R.normalize(before.state), mine = R.symbolOf(before.player), theirs = R.otherSymbol(mine);
+  const LAND = 180, APART = 90, FLIP = 300;
+  const run = (i, frames, options) => {
+    const a = squares[i].firstChild.animate(frames, { fill: "backwards", ...options });
+    a.playbackRate = rate();
+    moving.push(a);
+  };
+  run(at, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none", opacity: 1 }], { duration: LAND, easing: "ease-in" });
+  for (const i of R.flips(b, at, mine)) {
+    const away = Math.max(Math.abs(Math.floor(i / R.N) - Math.floor(at / R.N)), Math.abs((i % R.N) - (at % R.N)));
+    const side = (scale, s, offset) => ({ transform: `scaleX(${scale})`, backgroundColor: DISC[s], offset });
+    // Edge on halfway round, which is when the color changes.
+    run(i, [side(1, theirs, 0), side(0, theirs, 0.5), side(0, mine, 0.5), side(1, mine, 1)], { delay: LAND + (away - 1) * APART, duration: FLIP });
+  }
+}
+
 /* ---------- thinking ---------- */
 
 function think(minnie) {
@@ -165,7 +210,10 @@ new MinnieMax({
   isGameOver: ({ state }) => R.isOver(state),
   getStateKey: ({ state, player }) => state.b + player,
   isValidState: ({ state }) => !!state && R.isBoard(state.b),
-  onChange: ({ minnie }) => think(minnie),
+  onChange: ({ minnie }) => {
+    think(minnie);
+    animate(minnie);
+  },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => {
       const square = e.target.closest(".square");
@@ -174,6 +222,7 @@ new MinnieMax({
     passEl.addEventListener("click", () => play(minnie, R.PASS));
     undoEl.addEventListener("click", () => minnie.undo());
     turnEl.addEventListener("click", () => minnie.switchTurn());
+    editEl.addEventListener("click", stopMoving);
     editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
     clearEl.addEventListener("click", () => {
       if (!minnie.editing) return;
