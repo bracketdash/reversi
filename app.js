@@ -1,5 +1,5 @@
 const R = window.Reversi;
-const STORAGE_KEY = "reversihelper";
+const STORAGE_KEY = "reversi";
 const NEXT_DISC = { ".": "b", b: "w", w: "." };
 const COLOR_CLASS = { b: "", w: "ps-dot--light" };
 
