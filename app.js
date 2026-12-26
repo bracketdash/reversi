@@ -13,6 +13,7 @@ const turnEl = document.getElementById("switch-turn");
 const editEl = document.getElementById("edit");
 const clearEl = document.getElementById("clear");
 
+let tools = null;    // the buttons beside the board
 let scores = null;    // every move with its score, best first, for the position shown
 let squares = [];
 
@@ -87,13 +88,7 @@ function render(minnie) {
   else statusEl.innerHTML = `<span class="ps-dot ${COLOR_CLASS[s]}"></span>${R.NAMES[s]} to move`;
 
   hintEl.textContent = hintText(minnie, state, player, over, mustPass, best, !minnie.shouldShowBestMove(), aiTurn);
-  undoEl.disabled = !minnie.canUndo();
-  turnEl.textContent = R.NAMES[R.symbolOf(R.other(player))] + "'s turn instead";
-  editEl.textContent = minnie.editing ? "Done" : "Edit board";
-  editEl.disabled = aiTurn;
-  turnEl.disabled = aiTurn;
-  editEl.classList.toggle("ps-btn--primary", !!minnie.editing);
-  clearEl.hidden = !minnie.editing;
+  tools?.show();
   keys.keep();
 }
 
@@ -118,40 +113,26 @@ function hintText(minnie, state, player, over, mustPass, best, playing, aiTurn) 
 
 /* ---------- showing a move happen ---------- */
 
-/** How many times normal speed to play: the switch in the header (speed.js, shared by all the apps). */
-const rate = () => window.AnimationSpeed?.rate() ?? 1;
 const DISC = { b: "var(--ps-piece-dark)", w: "var(--ps-piece-light)" };
-let seen = null; // the last step drawn, so only a new move is animated
-let moving = []; // the animations running now
+// The board is up to date before anything moves, so motion.stop() just leaves it as it is.
+const motion = Playset.motion();
 
-/** Stop what's playing: the board is up to date already, so it's just drawn as it is. */
-function stopMoving() {
-  moving.forEach((a) => a.cancel());
-  moving = [];
-}
 
 /**
  * Show the last move happening: the disc goes down, then the ones it closes in turn over, nearest
  * first. The board underneath is already up to date. Only for a new move, not for Undo, editing or a reload.
  */
-function animate(minnie) {
+function animate(minnie, { stepped, before }) {
+  minnie.minMoveTime = 1000 / Playset.speed.rate(); // MinnieMax's next move waits for this one to play out
+  if (!stepped) return; // only a setting changed
+  motion.stop();
+  if (!before || Playset.calm()) return;
   const { history } = minnie;
-  const now = history[history.length - 1], before = history[history.length - 2];
-  minnie.minMoveTime = 1000 / rate(); // MinnieMax's next move waits for this one to play out
-  if (now === seen) return; // only a setting changed
-  const isNew = !!before && before === seen;
-  seen = now;
-  stopMoving();
-  if (!isNew || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const at = R.lastMove(history);
   if (at === null || at === R.PASS) return; // the board was edited, or there was nothing to play
   const { b } = R.normalize(before.state), mine = R.symbolOf(before.player), theirs = R.otherSymbol(mine);
   const LAND = 180, APART = 90, FLIP = 300;
-  const run = (i, frames, options) => {
-    const a = squares[i].firstChild.animate(frames, { fill: "backwards", ...options });
-    a.playbackRate = rate();
-    moving.push(a);
-  };
+  const run = (i, frames, options) => motion.run(squares[i].firstChild, frames, options);
   run(at, [{ transform: "scale(1.5)", opacity: 0 }, { transform: "none" }], { duration: LAND, easing: "ease-in" });
   for (const i of R.flips(b, at, mine)) {
     const away = Math.max(Math.abs(Math.floor(i / R.N) - Math.floor(at / R.N)), Math.abs((i % R.N) - (at % R.N)));
@@ -164,10 +145,7 @@ function animate(minnie) {
 /* ---------- thinking ---------- */
 
 function think(minnie) {
-  scores = null;
-  render(minnie);
-  minnie.getSuggestions().then((moves) => {
-    if (!moves) return; // nothing to show, or the board has changed since
+  minnie.suggest((moves) => { // at once with none, then again with some to show
     scores = moves;
     render(minnie);
   });
@@ -210,9 +188,9 @@ new MinnieMax({
   isGameOver: ({ state }) => R.isOver(state),
   getStateKey: ({ state, player }) => state.b + player,
   isValidState: ({ state }) => !!state && R.isBoard(state.b),
-  onChange: ({ minnie }) => {
+  onChange: ({ minnie, ...change }) => {
     think(minnie);
-    animate(minnie);
+    animate(minnie, change);
   },
   onReady: ({ minnie }) => {
     boardEl.addEventListener("click", (e) => {
@@ -220,14 +198,13 @@ new MinnieMax({
       if (square) tapSquare(minnie, Number(square.dataset.i));
     });
     passEl.addEventListener("click", () => play(minnie, R.PASS));
-    undoEl.addEventListener("click", () => minnie.undo());
-    turnEl.addEventListener("click", () => minnie.switchTurn());
-    editEl.addEventListener("click", stopMoving);
-    editEl.addEventListener("click", () => (minnie.editing ? stopEditing(minnie) : minnie.startEditing()));
-    clearEl.addEventListener("click", () => {
-      if (!minnie.editing) return;
-      minnie.editing.state.b = ".".repeat(R.SIZE);
-      render(minnie);
+    editEl.addEventListener("click", motion.stop);
+    tools = MinnieMax.bindTools(minnie, {
+      undo: undoEl, turn: turnEl, edit: editEl, clear: clearEl,
+      turnText: (player) => R.NAMES[R.symbolOf(player)] + "'s turn instead",
+      onDone: () => stopEditing(minnie),
+      onClear: () => { minnie.editing.state.b = ".".repeat(R.SIZE); },
+      onDraft: () => render(minnie),
     });
     window.ReversiApp = {
       minnie, play,
